@@ -1,0 +1,49 @@
+
+alertmanager:
+  enabled: false
+
+prometheus-pushgateway:
+  enabled: false
+
+prometheus-node-exporter:
+  enabled: false
+
+kube-state-metrics:
+  enabled: false
+
+server:
+  persistentVolume:
+    enabled: false
+
+  retention: "1d"
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 768Mi
+
+extraScrapeConfigs: |
+  - job_name: cloudpulse
+    scrape_interval: 15s
+    metrics_path: /metrics
+
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names:
+            - cloudpulse
+
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        action: keep
+        regex: cloudpulse
+
+      - source_labels: [__meta_kubernetes_pod_container_port_number]
+        action: keep
+        regex: "5000"
+
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
