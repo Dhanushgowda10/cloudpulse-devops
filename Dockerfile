@@ -17,4 +17,4 @@ USER appuser
 
 EXPOSE 5000
 
-CMD ["gunicorn", "--workers", "1", "--threads", "4", "--bind", "0.0.0.0:5000", "app:app"]
+CMD ["gunicorn", "--config", "gunicorn.conf.py", "app:app"]

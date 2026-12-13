@@ -1,7 +1,20 @@
 
 from unittest.mock import patch, Mock
 import requests
-from app import app
+import pytest
+from app import app, refresh_status
+import app as cloudpulse
+
+
+@pytest.fixture(autouse=True)
+def reset_cache():
+    with cloudpulse.results_lock:
+        cloudpulse.latest_results = []
+
+    yield
+
+    with cloudpulse.results_lock:
+        cloudpulse.latest_results = []
 
 
 def test_homepage():
@@ -47,4 +60,33 @@ def test_website_failure(mock_get):
     data = response.get_json()
 
     assert response.status_code == 200
+    assert all(site["status"] == "Offline" for site in data)
+
+
+@patch("app.requests.get")
+def test_cached_results(mock_get):
+    mock_get.return_value = Mock(status_code=200)
+
+    refresh_status()
+
+    client = app.test_client()
+
+    first = client.get("/api/status")
+    second = client.get("/api/status")
+
+    assert first.get_json() == second.get_json()
+    assert mock_get.call_count == 4
+
+
+@patch("app.requests.get")
+def test_refresh_updates_cache(mock_get):
+    mock_get.return_value = Mock(status_code=200)
+    refresh_status()
+
+    mock_get.side_effect = requests.exceptions.Timeout()
+    refresh_status()
+
+    client = app.test_client()
+    data = client.get("/api/status").get_json()
+
     assert all(site["status"] == "Offline" for site in data)

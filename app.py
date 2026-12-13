@@ -2,6 +2,7 @@
 from flask import Flask, render_template, jsonify
 import requests
 import time
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from prometheus_client import Gauge, Counter, generate_latest
 from prometheus_client import CONTENT_TYPE_LATEST
@@ -14,6 +15,13 @@ WEBSITES = {
     "Python": "https://www.python.org",
     "Example": "https://example.com"
 }
+
+MONITOR_INTERVAL = 30
+
+latest_results = []
+results_lock = threading.Lock()
+monitor_lock = threading.Lock()
+monitor_thread = None
 
 website_up = Gauge(
     "cloudpulse_website_up",
@@ -62,6 +70,45 @@ def check_website(item):
     }
 
 
+def refresh_status():
+    global latest_results
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        results = list(executor.map(
+            check_website, WEBSITES.items()
+        ))
+
+    with results_lock:
+        latest_results = results
+
+    return results
+
+
+def monitor_websites():
+    while True:
+        try:
+            refresh_status()
+            app.logger.info("Website monitoring cycle completed")
+
+        except Exception:
+            app.logger.exception("Monitoring cycle failed")
+
+        time.sleep(MONITOR_INTERVAL)
+
+
+def start_monitoring():
+    global monitor_thread
+
+    with monitor_lock:
+        if monitor_thread is None or not monitor_thread.is_alive():
+            monitor_thread = threading.Thread(
+                target=monitor_websites,
+                daemon=True,
+                name="cloudpulse-monitor"
+            )
+            monitor_thread.start()
+
+
 @app.route("/")
 def dashboard():
     return render_template("index.html")
@@ -69,10 +116,11 @@ def dashboard():
 
 @app.route("/api/status")
 def website_status():
-    with ThreadPoolExecutor(max_workers=4) as executor:
-        results = list(executor.map(
-            check_website, WEBSITES.items()
-        ))
+    with results_lock:
+        results = list(latest_results)
+
+    if not results:
+        results = refresh_status()
 
     return jsonify(results)
 
@@ -90,4 +138,5 @@ def metrics():
 
 
 if __name__ == "__main__":
+    start_monitoring()
     app.run(host="0.0.0.0", port=5000)
