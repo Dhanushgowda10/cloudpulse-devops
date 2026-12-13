@@ -4,144 +4,546 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CloudPulse | Health Monitor</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <meta name="theme-color" content="#090e18">
+    <title>CloudPulse | Infrastructure Observability</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
+
 <body>
 
-<main class="container">
-    <header>
+<svg xmlns="http://www.w3.org/2000/svg"
+     style="display:none">
+    <symbol id="i-pulse" viewBox="0 0 24 24">
+        <path d="M2 12h5l3-8 4 16 3-8h5"/>
+    </symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/>
+        <ellipse cx="12" cy="12" rx="4" ry="9"/>
+        <path d="M3 12h18"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="m8 12 3 3 5-6"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 7v6m0 3h.01"/>
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24">
+        <path d="M20 7v5h-5M4 17v-5h5"/>
+        <path d="M5 8a8 8 0 0 1 14-1l1 5M4 12l1 5a8 8 0 0 0 14-1"/>
+    </symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 7v5l3 2"/>
+    </symbol>
+    <symbol id="i-code" viewBox="0 0 24 24">
+        <path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/>
+    </symbol>
+</svg>
+
+<aside class="sidebar">
+
+    <div class="brand">
+        <div class="brand-icon">
+            <svg class="icon"><use href="#i-pulse"/></svg>
+        </div>
         <div>
-            <h1>⚡ CloudPulse</h1>
-            <p>Infrastructure & Website Health Monitor</p>
+            <strong>Cloud<span>Pulse</span></strong>
+            <small>OBSERVABILITY</small>
         </div>
-        <span class="live">● LIVE MONITORING</span>
-    </header>
-
-    <section class="stats">
-        <div class="card">
-            <p>Total Websites</p>
-            <h2 id="total">--</h2>
-        </div>
-
-        <div class="card">
-            <p>Online</p>
-            <h2 id="online" class="green">--</h2>
-        </div>
-
-        <div class="card">
-            <p>Offline</p>
-            <h2 id="offline" class="red">--</h2>
-        </div>
-
-        <div class="card">
-            <p>Avg. Response Time</p>
-            <h2 id="average" class="blue">--</h2>
-        </div>
-    </section>
-
-    <div class="section-header">
-        <h2>Monitored Websites</h2>
-        <button id="refresh" onclick="loadStatus()">
-            Refresh Now
-        </button>
     </div>
 
-    <section id="websites">
-        <p>Checking websites...</p>
+    <div class="nav-label">WORKSPACE</div>
+
+    <nav>
+        <a class="nav-item active" href="#overview">
+            <svg class="icon"><use href="#i-grid"/></svg>
+            Overview
+        </a>
+
+        <a class="nav-item" href="#endpoints">
+            <svg class="icon"><use href="#i-globe"/></svg>
+            Endpoints
+        </a>
+
+        <a class="nav-item" href="/metrics" target="_blank"
+           rel="noopener">
+            <svg class="icon"><use href="#i-pulse"/></svg>
+            Raw metrics
+        </a>
+
+        <a class="nav-item" href="/health" target="_blank"
+           rel="noopener">
+            <svg class="icon"><use href="#i-check"/></svg>
+            Health API
+        </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+
+        <div class="environment">
+            <div class="nav-label">MONITOR ENGINE</div>
+            <div class="engine-status">
+                <span class="dot" id="engine-dot"></span>
+                <span id="engine-status">Connecting</span>
+            </div>
+            <small>Autonomous health checks</small>
+        </div>
+
+        <a class="source-link"
+           href="https://github.com/Dhanushgowda10/cloudpulse-devops"
+           target="_blank" rel="noopener">
+            <svg class="icon"><use href="#i-code"/></svg>
+            Source repository
+        </a>
+
+        <div class="version">CLOUDPULSE / V2.0</div>
+    </div>
+
+</aside>
+
+<main class="workspace" id="overview">
+
+    <header class="topbar">
+        <div class="breadcrumb">
+            Workspace <span>/</span> Overview
+        </div>
+
+        <div class="live-pill" id="live-pill">
+            <span class="dot"></span>
+            <span id="live-text">CONNECTING</span>
+        </div>
+    </header>
+
+    <section class="page-heading">
+        <div>
+            <div class="eyebrow">SYSTEM INTELLIGENCE</div>
+            <h1>Infrastructure overview</h1>
+            <p>Real-time endpoint health and performance monitoring.</p>
+        </div>
+
+        <button id="refresh" type="button">
+            <svg class="icon"><use href="#i-refresh"/></svg>
+            <span id="refresh-text">Refresh data</span>
+        </button>
     </section>
 
-    <footer>
-        <p id="last-updated">Initializing...</p>
-        <p>Auto-refresh: 30 seconds</p>
-        <p>CloudPulse · DevOps Portfolio Project</p>
+    <section class="health-banner" id="health-banner"
+             aria-live="polite">
+
+        <div class="health-icon">
+            <svg class="icon"><use href="#i-check"/></svg>
+        </div>
+
+        <div class="health-copy">
+            <h2 id="system-title">Connecting to monitor</h2>
+            <p id="system-description">
+                Retrieving latest endpoint observations.
+            </p>
+        </div>
+
+        <div class="availability">
+            <span>AVAILABILITY</span>
+            <strong id="availability">--</strong>
+        </div>
+
+    </section>
+
+    <section class="stats">
+
+        <article class="stat-card">
+            <div class="stat-top">
+                <span>Monitored endpoints</span>
+                <svg class="icon"><use href="#i-globe"/></svg>
+            </div>
+            <strong id="total">--</strong>
+            <small>Configured websites</small>
+        </article>
+
+        <article class="stat-card green">
+            <div class="stat-top">
+                <span>Online</span>
+                <svg class="icon"><use href="#i-check"/></svg>
+            </div>
+            <strong id="online">--</strong>
+            <small>Healthy endpoints</small>
+        </article>
+
+        <article class="stat-card red">
+            <div class="stat-top">
+                <span>Offline</span>
+                <svg class="icon"><use href="#i-alert"/></svg>
+            </div>
+            <strong id="offline">--</strong>
+            <small>Unhealthy endpoints</small>
+        </article>
+
+        <article class="stat-card cyan">
+            <div class="stat-top">
+                <span>Average latency</span>
+                <svg class="icon"><use href="#i-pulse"/></svg>
+            </div>
+            <strong id="average">--</strong>
+            <small>Latest observed responses</small>
+        </article>
+
+    </section>
+
+    <section class="endpoint-panel" id="endpoints">
+
+        <div class="panel-header">
+            <div>
+                <h2>Endpoint monitoring</h2>
+                <p>Latest health checks across all monitored websites</p>
+            </div>
+            <div class="monitor-label">
+                <span class="dot"></span> HTTP / HTTPS
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ENDPOINT</th>
+                        <th>STATUS</th>
+                        <th>HTTP CODE</th>
+                        <th>RESPONSE TIME</th>
+                        <th>PERFORMANCE</th>
+                    </tr>
+                </thead>
+                <tbody id="websites">
+                    <tr>
+                        <td colspan="5" class="empty-state">
+                            Loading monitoring data...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="panel-footer">
+            <span id="last-updated">Connecting...</span>
+            <span>
+                <svg class="icon"><use href="#i-clock"/></svg>
+                Next refresh in <b id="countdown">30</b>s
+            </span>
+        </div>
+
+    </section>
+
+    <section class="technology">
+
+        <div>
+            <div class="eyebrow">ENGINEERED WITH</div>
+            <h3>DevOps & Cloud Native Stack</h3>
+        </div>
+
+        <div class="technology-tags">
+            <span class="docker">Docker</span>
+            <span class="jenkins">Jenkins</span>
+            <span class="kubernetes">Kubernetes</span>
+            <span class="helm">Helm</span>
+            <span class="prometheus">Prometheus</span>
+            <span class="grafana">Grafana</span>
+        </div>
+
+    </section>
+
+    <footer class="footer">
+        <span>CloudPulse © 2026 · Dhanush S M</span>
+        <span>DevOps Portfolio Project</span>
     </footer>
+
 </main>
 
 <script>
 let loading = false;
+let countdown = 30;
+
+const get = id => document.getElementById(id);
+
+const initials = {
+    Google: "G",
+    GitHub: "GH",
+    Python: "Py",
+    Example: "Ex"
+};
+
+const siteColors = {
+    Google: "google",
+    GitHub: "github",
+    Python: "python",
+    Example: "example"
+};
+
+function createElement(tag, className, text) {
+    const node = document.createElement(tag);
+
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+
+    return node;
+}
+
+function renderSites(data) {
+    const container = get("websites");
+    container.replaceChildren();
+
+    if (!data.length) {
+        const row = createElement("tr");
+        const cell = createElement(
+            "td", "empty-state", "No endpoints available"
+        );
+        cell.colSpan = 5;
+        row.appendChild(cell);
+        container.appendChild(row);
+        return;
+    }
+
+    data.forEach(site => {
+
+        const healthy = site.status === "Online";
+        const latency = Number(site.response_ms) || 0;
+        const performance =
+            !healthy ? "Offline" :
+            latency < 200 ? "Fast" :
+            latency < 500 ? "Moderate" : "Slow";
+
+        const performanceClass =
+            !healthy ? "red" :
+            latency < 200 ? "green" :
+            latency < 500 ? "amber" : "red";
+
+        const row = createElement("tr");
+
+        const endpoint = createElement("td");
+        const identity = createElement("div", "site-identity");
+
+        const logo = createElement(
+            "div",
+            "site-logo " + (siteColors[site.name] || ""),
+            initials[site.name] || site.name.slice(0, 2)
+        );
+
+        const details = createElement("div");
+        const name = createElement("strong", "", site.name);
+        const url = createElement("small", "", site.url);
+
+        details.append(name, url);
+        identity.append(logo, details);
+        endpoint.appendChild(identity);
+
+        const statusCell = createElement("td");
+
+        const status = createElement(
+            "span",
+            healthy ? "status online" : "status offline"
+        );
+
+        status.append(
+            createElement("span", "dot"),
+            document.createTextNode(site.status)
+        );
+
+        statusCell.appendChild(status);
+
+        const httpCell = createElement("td");
+        const httpCode = createElement(
+            "span",
+            "http-code " + (healthy ? "green" : "red"),
+            site.status_code ?? "N/A"
+        );
+
+        httpCell.appendChild(httpCode);
+
+        const responseCell = createElement("td");
+        const responseValue = createElement(
+            "strong", "response-value",
+            Math.round(latency) + " ms"
+        );
+
+        const track = createElement("div", "latency-track");
+        const fill = createElement(
+            "div", "latency-fill " + performanceClass
+        );
+
+        fill.style.width = Math.min(
+            100, Math.max(0, latency / 10)
+        ) + "%";
+
+        track.appendChild(fill);
+        responseCell.append(responseValue, track);
+
+        const performanceCell = createElement("td");
+
+        performanceCell.appendChild(
+            createElement(
+                "span",
+                "performance " + performanceClass,
+                performance
+            )
+        );
+
+        row.append(
+            endpoint,
+            statusCell,
+            httpCell,
+            responseCell,
+            performanceCell
+        );
+
+        container.appendChild(row);
+    });
+}
 
 async function loadStatus() {
-    if (loading) return;
-    loading = true;
 
-    const button = document.getElementById("refresh");
-    button.disabled = true;
-    button.textContent = "Checking...";
+    if (loading) return;
+
+    loading = true;
+    get("refresh").disabled = true;
+    get("refresh-text").textContent = "Refreshing...";
+    get("refresh").classList.add("refreshing");
+
+    const controller = new AbortController();
+
+    const timeout = setTimeout(
+        () => controller.abort(), 15000
+    );
 
     try {
-        const response = await fetch("/api/status");
+
+        const response = await fetch("/api/status", {
+            cache: "no-store",
+            signal: controller.signal
+        });
 
         if (!response.ok) {
-            throw new Error("API unavailable");
+            throw new Error("Monitoring API unavailable");
         }
 
         const data = await response.json();
+
+        if (!Array.isArray(data)) {
+            throw new Error("Invalid monitoring response");
+        }
+
+        const total = data.length;
 
         const online = data.filter(
             site => site.status === "Online"
         ).length;
 
-        const offline = data.length - online;
+        const offline = total - online;
 
-        const average = data.length
+        const average = total
             ? Math.round(data.reduce(
-                (sum, site) => sum + site.response_ms, 0
-              ) / data.length)
+                (sum, site) => sum + Number(site.response_ms), 0
+              ) / total)
             : 0;
 
-        document.getElementById("total").textContent = data.length;
-        document.getElementById("online").textContent = online;
-        document.getElementById("offline").textContent = offline;
-        document.getElementById("average").textContent = average + " ms";
+        const availability = total
+            ? Math.round((online / total) * 100)
+            : 0;
 
-        const container = document.getElementById("websites");
-        container.replaceChildren();
+        get("total").textContent =
+            String(total).padStart(2, "0");
 
-        data.forEach(site => {
-            const healthy = site.status === "Online";
+        get("online").textContent =
+            String(online).padStart(2, "0");
 
-            const card = document.createElement("article");
-            card.className = "website-card";
+        get("offline").textContent =
+            String(offline).padStart(2, "0");
 
-            const name = document.createElement("h3");
-            name.textContent = site.name;
+        get("average").textContent =
+            total ? average + " ms" : "--";
 
-            const url = document.createElement("p");
-            url.textContent = site.url;
+        get("availability").textContent =
+            total ? availability + "%" : "--";
 
-            const status = document.createElement("span");
-            status.className = healthy ? "green" : "red";
-            status.textContent = "● " + site.status;
+        get("health-banner").classList.toggle(
+            "degraded", offline > 0 || total === 0
+        );
 
-            const details = document.createElement("p");
-            details.textContent =
-                "HTTP: " + (site.status_code ?? "N/A") +
-                " | Response: " + site.response_ms + " ms";
+        get("system-title").textContent = !total
+            ? "No endpoint observations"
+            : offline === 0
+                ? "All systems operational"
+                : "Service disruption detected";
 
-            const progress = document.createElement("progress");
-            progress.max = 1000;
-            progress.value = Math.min(site.response_ms, 1000);
+        get("system-description").textContent =
+            online + " of " + total +
+            " monitored endpoints are responding successfully.";
 
-            card.append(name, url, status, details, progress);
-            container.appendChild(card);
-        });
+        get("engine-status").textContent = "API connected";
+        get("engine-dot").classList.remove("error-dot");
 
-        document.getElementById("last-updated").textContent =
-            "Last checked: " + new Date().toLocaleTimeString();
+        get("live-pill").classList.remove("connection-error");
+        get("live-text").textContent = "LIVE MONITORING";
+
+        renderSites(data);
+
+        get("last-updated").textContent =
+            "Data retrieved at " +
+            new Date().toLocaleTimeString();
 
     } catch (error) {
-        document.getElementById("last-updated").textContent =
-            "Monitoring error: " + error.message;
+
+        get("health-banner").classList.add("degraded");
+
+        get("system-title").textContent =
+            "Monitoring connection interrupted";
+
+        get("system-description").textContent =
+            "Displayed observations may be outdated. Retrying automatically.";
+
+        get("engine-status").textContent = "API disconnected";
+        get("engine-dot").classList.add("error-dot");
+
+        get("live-pill").classList.add("connection-error");
+        get("live-text").textContent = "CONNECTION LOST";
+
+        get("last-updated").textContent =
+            "Unable to retrieve fresh data";
+
     } finally {
+
+        clearTimeout(timeout);
+
         loading = false;
-        button.disabled = false;
-        button.textContent = "Refresh Now";
+        countdown = 30;
+
+        get("countdown").textContent = countdown;
+        get("refresh").disabled = false;
+        get("refresh-text").textContent = "Refresh data";
+        get("refresh").classList.remove("refreshing");
+
     }
 }
 
+get("refresh").addEventListener("click", loadStatus);
+
+setInterval(() => {
+
+    if (loading) return;
+
+    countdown--;
+
+    get("countdown").textContent = Math.max(0, countdown);
+
+    if (countdown <= 0) loadStatus();
+
+}, 1000);
+
 loadStatus();
-setInterval(loadStatus, 30000);
 </script>
 
 </body>
