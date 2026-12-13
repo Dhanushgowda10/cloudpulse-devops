@@ -76,7 +76,9 @@ pipeline {
         stage('Deploy Container') {
             steps {
                 sh '''
-                    docker rm -f $CONTAINER_NAME || true
+                    if docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
+                        docker rm -f "$CONTAINER_NAME"
+                    fi
 
                     docker run -d \
                     --name $CONTAINER_NAME \
@@ -86,23 +88,24 @@ pipeline {
             }
         }
 
-       stage('Health Check') {
-           steps {
-               sh '''
-                   echo "Waiting for CloudPulse to start..."
-                   sleep 5
+        stage('Health Check') {
+            steps {
+                sh '''
+                    echo "Waiting for CloudPulse to start..."
+                    sleep 5
 
-                   curl --fail --retry 10 \
-                   --retry-delay 3 \
-                   --retry-all-errors \
-                   --connect-timeout 5 \
-                   --max-time 10 \
-                   http://localhost:5000/health
+                    curl --fail --retry 10 \
+                    --retry-delay 3 \
+                    --retry-all-errors \
+                    --connect-timeout 5 \
+                    --max-time 10 \
+                    http://localhost:5000/health
 
-                   echo "CloudPulse is healthy!"
+                    echo "CloudPulse is healthy!"
                 '''
-          }
-      }
+            }
+        }
+    }
 
     post {
         success {
