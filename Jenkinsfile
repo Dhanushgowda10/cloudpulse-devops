@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -10,8 +9,8 @@ pipeline {
 
     environment {
         IMAGE_NAME = 'dhanushgowda10/cloudpulse'
-        CONTAINER_NAME = 'cloudpulse'
         IMAGE_TAG = "${BUILD_NUMBER}"
+        KUBECONFIG = '/var/lib/jenkins/.kube/config'
     }
 
     triggers {
@@ -19,7 +18,6 @@ pipeline {
     }
 
     stages {
-
         stage('Checkout') {
             steps {
                 checkout scm
@@ -39,6 +37,14 @@ pipeline {
                 sh '''
                     docker run --rm $IMAGE_NAME:$IMAGE_TAG \
                     python -m pytest -v -p no:cacheprovider
+                '''
+            }
+        }
+
+        stage('Validate Helm Chart') {
+            steps {
+                sh '''
+                    helm lint ./helm/cloudpulse
                 '''
             }
         }
@@ -73,35 +79,30 @@ pipeline {
             }
         }
 
-        stage('Deploy Container') {
+        stage('Deploy to Kubernetes') {
             steps {
                 sh '''
-                    if docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
-                        docker rm -f "$CONTAINER_NAME"
-                    fi
-
-                    docker run -d \
-                    --name $CONTAINER_NAME \
-                    -p 5000:5000 \
-                    $IMAGE_NAME:$IMAGE_TAG
+                    helm upgrade --install cloudpulse \
+                    ./helm/cloudpulse \
+                    --namespace cloudpulse \
+                    --set-string image.tag=$IMAGE_TAG \
+                    --rollback-on-failure \
+                    --wait \
+                    --timeout 5m
                 '''
             }
         }
 
-        stage('Health Check') {
+        stage('Verify Deployment') {
             steps {
                 sh '''
-                    echo "Waiting for CloudPulse to start..."
-                    sleep 5
+                    kubectl rollout status deployment/cloudpulse \
+                    -n cloudpulse --timeout=120s
 
-                    curl --fail --retry 10 \
-                    --retry-delay 3 \
-                    --retry-all-errors \
-                    --connect-timeout 5 \
-                    --max-time 10 \
-                    http://localhost:5000/health
+                    kubectl get pods -n cloudpulse
+                    kubectl get svc -n cloudpulse
 
-                    echo "CloudPulse is healthy!"
+                    helm list -n cloudpulse
                 '''
             }
         }
@@ -109,11 +110,11 @@ pipeline {
 
     post {
         success {
-            echo 'CloudPulse deployment successful!'
+            echo 'CloudPulse Kubernetes deployment successful!'
         }
 
         failure {
-            echo 'Pipeline failed. Check the console logs.'
+            echo 'Pipeline failed. Check deployment logs.'
         }
 
         always {
