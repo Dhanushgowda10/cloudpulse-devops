@@ -86,16 +86,23 @@ pipeline {
             }
         }
 
-        stage('Health Check') {
-            steps {
-                sh '''
-                    curl --fail --retry 10 \
-                    --retry-delay 2 --retry-connrefused \
-                    http://localhost:5000/health
+       stage('Health Check') {
+           steps {
+               sh '''
+                   echo "Waiting for CloudPulse to start..."
+                   sleep 5
+
+                   curl --fail --retry 10 \
+                   --retry-delay 3 \
+                   --retry-all-errors \
+                   --connect-timeout 5 \
+                   --max-time 10 \
+                   http://localhost:5000/health
+
+                   echo "CloudPulse is healthy!"
                 '''
-            }
-        }
-    }
+          }
+      }
 
     post {
         success {
