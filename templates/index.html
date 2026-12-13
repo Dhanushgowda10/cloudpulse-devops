@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudPulse | Health Monitor</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<main class="container">
+    <header>
+        <div>
+            <h1>⚡ CloudPulse</h1>
+            <p>Infrastructure & Website Health Monitor</p>
+        </div>
+        <span class="live">● LIVE MONITORING</span>
+    </header>
+
+    <section class="stats">
+        <div class="card">
+            <p>Total Websites</p>
+            <h2 id="total">--</h2>
+        </div>
+
+        <div class="card">
+            <p>Online</p>
+            <h2 id="online" class="green">--</h2>
+        </div>
+
+        <div class="card">
+            <p>Offline</p>
+            <h2 id="offline" class="red">--</h2>
+        </div>
+
+        <div class="card">
+            <p>Avg. Response Time</p>
+            <h2 id="average" class="blue">--</h2>
+        </div>
+    </section>
+
+    <div class="section-header">
+        <h2>Monitored Websites</h2>
+        <button id="refresh" onclick="loadStatus()">
+            Refresh Now
+        </button>
+    </div>
+
+    <section id="websites">
+        <p>Checking websites...</p>
+    </section>
+
+    <footer>
+        <p id="last-updated">Initializing...</p>
+        <p>Auto-refresh: 30 seconds</p>
+        <p>CloudPulse · DevOps Portfolio Project</p>
+    </footer>
+</main>
+
+<script>
+let loading = false;
+
+async function loadStatus() {
+    if (loading) return;
+    loading = true;
+
+    const button = document.getElementById("refresh");
+    button.disabled = true;
+    button.textContent = "Checking...";
+
+    try {
+        const response = await fetch("/api/status");
+
+        if (!response.ok) {
+            throw new Error("API unavailable");
+        }
+
+        const data = await response.json();
+
+        const online = data.filter(
+            site => site.status === "Online"
+        ).length;
+
+        const offline = data.length - online;
+
+        const average = data.length
+            ? Math.round(data.reduce(
+                (sum, site) => sum + site.response_ms, 0
+              ) / data.length)
+            : 0;
+
+        document.getElementById("total").textContent = data.length;
+        document.getElementById("online").textContent = online;
+        document.getElementById("offline").textContent = offline;
+        document.getElementById("average").textContent = average + " ms";
+
+        const container = document.getElementById("websites");
+        container.replaceChildren();
+
+        data.forEach(site => {
+            const healthy = site.status === "Online";
+
+            const card = document.createElement("article");
+            card.className = "website-card";
+
+            const name = document.createElement("h3");
+            name.textContent = site.name;
+
+            const url = document.createElement("p");
+            url.textContent = site.url;
+
+            const status = document.createElement("span");
+            status.className = healthy ? "green" : "red";
+            status.textContent = "● " + site.status;
+
+            const details = document.createElement("p");
+            details.textContent =
+                "HTTP: " + (site.status_code ?? "N/A") +
+                " | Response: " + site.response_ms + " ms";
+
+            const progress = document.createElement("progress");
+            progress.max = 1000;
+            progress.value = Math.min(site.response_ms, 1000);
+
+            card.append(name, url, status, details, progress);
+            container.appendChild(card);
+        });
+
+        document.getElementById("last-updated").textContent =
+            "Last checked: " + new Date().toLocaleTimeString();
+
+    } catch (error) {
+        document.getElementById("last-updated").textContent =
+            "Monitoring error: " + error.message;
+    } finally {
+        loading = false;
+        button.disabled = false;
+        button.textContent = "Refresh Now";
+    }
+}
+
+loadStatus();
+setInterval(loadStatus, 30000);
+</script>
+
+</body>
+</html>
